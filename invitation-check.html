@@ -1,0 +1,706 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>초대장 출고 검사</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink: #30251f; --muted: #614b3e; --paper: #fffaf0; --line: #d1af8e;
+  --rust: #8b3827; --green: #285949; --canvas: #f8ead7; --shadow: #e3c4a4;
+  font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+  font-size: 24px; line-height: 1.52; color: var(--ink); background: var(--canvas);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at top, #fff5e6, var(--canvas) 75%); }
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { line-height: 1.18; letter-spacing: -.035em; overflow-wrap: anywhere; }
+h1 { font-size: clamp(40px, 5.5vw, 75px); word-break: keep-all; }
+h2 { font-size: clamp(34px, 3.4vw, 48px); }
+h3 { font-size: 30px; }
+button, textarea { font: inherit; color: inherit; }
+button {
+  min-height: 60px; font-size: 28px; font-weight: 750; cursor: pointer;
+  border: 2px solid var(--green); border-radius: 13px; background: var(--green);
+  color: white; padding: 10px 18px; line-height: 1.25; word-break: keep-all;
+}
+button:hover { filter: brightness(.93); }
+button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 4px solid #224e81; outline-offset: 5px; }
+[tabindex='-1']:focus { outline: none; }
+button.secondary { background: #fff8eb; color: var(--green); }
+button.danger { background: var(--rust); border-color: var(--rust); }
+img { display: block; max-width: 100%; }
+.shell { width: min(calc(100% - 48px), 1260px); margin: 0 auto; padding: 22px 0 42px; }
+.toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+.steps { font-weight: 750; color: var(--green); }
+.steps span { display: inline-block; }
+.hero { position: relative; overflow: hidden; border: 2px solid #845c45; border-radius: 22px; background: #f1d6a8; isolation: isolate; }
+.hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: right; z-index: -2; }
+.hero::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg,#f7dfaefd 0%,#f7dfaeed 44%,#f7dfae00 76%); }
+.hero-copy { padding: clamp(22px, 4vw, 54px); }
+.hero-copy p { margin-top: 10px; font-weight: 700; }
+.orders-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin: 24px 0 14px; }
+.orders { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 17px; }
+.ticket { display: flex; flex-direction: column; overflow: hidden; background: var(--paper); border: 2px solid #77523d; border-radius: 17px; box-shadow: 0 4px 0 var(--shadow); }
+.ticket > img { width: 100%; height: clamp(105px, 13vw, 152px); object-fit: cover; }
+.ticket-info { padding: 13px 16px 15px; display: grid; gap: 4px; border-top: 2px dashed #b18a6e; }
+.ticket-info strong { display: block; font-size: 31px; line-height: 1.14; color: var(--ink); }
+.ticket-info p { color: var(--muted); }
+.ticket button { margin: auto 14px 14px; }
+.model { margin-top: 24px; display: grid; grid-template-columns: minmax(180px, 27%) 1fr; border: 2px solid var(--line); border-radius: 18px; overflow: hidden; background: var(--paper); }
+.model img { width: 100%; height: 100%; max-height: 245px; object-fit: cover; }
+.model > div { padding: 16px 22px; }
+.model p { margin-top: 8px; }
+.badge { display: inline-block; color: #5b3914; background: #ffe49a; border: 2px solid #875b23; border-radius: 14px; padding: 6px 13px; font-weight: 800; }
+.badge::before { content: '★ '; }
+.heading { margin: 10px 0 18px; }
+.work-grid { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(260px, 1fr); gap: 20px; align-items: start; }
+.surface { background: var(--paper); padding: clamp(16px, 2.6vw, 34px); border: 2px solid var(--line); border-radius: 20px; }
+.label { font-weight: 750; display: block; margin-bottom: 9px; }
+.draft-field { position: relative; }
+textarea, .draft-mirror {
+  padding: 13px 15px; font-size: 28px; white-space: pre-wrap; overflow-wrap: break-word;
+}
+textarea { width: 100%; display: block; min-height: 215px; background: #fffdf8; border: 2px solid #866b56; border-radius: 12px; resize: vertical; }
+.draft-overlay { position: absolute; inset: 2px auto auto 2px; overflow: hidden; pointer-events: none; }
+.draft-mirror { position: relative; width: 100%; color: transparent; }
+.draft-mark {
+  position: absolute; border: solid #ae382b; border-width: 2px 3px 3px 2px;
+  border-radius: 51% 46% 53% 47% / 51% 44% 56% 46%; transform: rotate(-7deg);
+}
+.tools, .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 17px; }
+.frames { background: #f1e2cb; margin-top: 14px; padding: 12px 16px; border-radius: 12px; }
+.aside > h3 { margin-bottom: 12px; }
+.aside > button { margin-top: 20px; }
+.review {
+  margin-top: 16px; padding: clamp(12px, 2vw, 22px);
+  border: 2px solid var(--line); border-radius: 14px; background: #fff6e7;
+}
+.review h3 { margin-bottom: 10px; }
+.review-copy {
+  padding: 7px 36px 7px 12px; background: #fffdf8; border: 1px solid var(--line); border-radius: 9px;
+  white-space: pre-wrap; overflow-wrap: anywhere; font-size: clamp(30px, 3.2vw, 38px);
+  line-height: 2.4;
+}
+.hint-anchor {
+  display: inline-block; position: relative; min-width: .55em;
+  padding: 0 4px; line-height: 1.07; text-align: center;
+}
+.hint-anchor::before {
+  content: ''; position: absolute; pointer-events: none;
+  inset: -3px 0 -2px; border: solid #ae382b; border-width: 2px 3px 3px 2px;
+  border-radius: 52% 43% 53% 46% / 50% 43% 56% 44%; transform: rotate(-7deg);
+}
+.hint-anchor.ending { width: .74em; height: .77em; margin-left: 5px; vertical-align: -.02em; }
+.hint-number {
+  position: absolute; z-index: 1; top: -34px; left: calc(50% - 27px);
+  width: 60px; min-width: 60px; height: 60px; padding: 0; border: 0;
+  color: #9a2d24; background: transparent;
+}
+.hint-number::before { content: attr(data-number); position: absolute; top: 2px; left: 31px; }
+.hint-number:hover::before, .hint-number:focus-visible::before { color: #75211a; }
+.hint-number:focus-visible { outline-offset: -3px; }
+.recheck { margin-bottom: 10px; font-weight: 750; color: var(--rust); }
+.frame-notice {
+  margin-top: 12px; padding: 10px 12px; border: 2px solid var(--rust);
+  border-radius: 9px; background: #f9e8d5; font-weight: 750;
+}
+.review.is-stale .hint-anchor::before, .review.is-stale .hint-number { opacity: .43; }
+.review.is-stale .checked { display: none; }
+.feedback ul { display: grid; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+.feedback-jump {
+  width: 100%; display: flex; gap: 10px; align-items: baseline; text-align: left;
+  background: #f9e8d5; color: var(--ink); border-color: #a25d48; padding: 7px 12px;
+}
+.feedback-jump > span:last-child { min-width: 0; }
+.feedback-jump .hint-label { color: var(--rust); flex: none; }
+.hint-number:disabled, .feedback-jump:disabled { cursor: default; filter: none; }
+.feedback-jump:disabled { border-color: var(--line); color: var(--muted); }
+mark { color: #56291d; background: #ffd699; padding: 0 4px; font-weight: 800; overflow-wrap: anywhere; }
+.check-result { margin-top: 13px; }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
+.stamp { position: relative; isolation: isolate; display: grid; align-items: end; justify-items: center; width: 172px; height: 82px; color: var(--rust); font-weight: 850; padding-bottom: 13px; transform: rotate(-5deg); }
+.stamp img { width: 100%; height: 100%; position: absolute; inset: 0; z-index: -1; }
+.stamp.delivered { color: var(--green); margin: 4px auto 15px; transform: rotate(-3deg); }
+.stamp.checked { animation: impact .28s ease-out both; }
+@keyframes impact { from { transform: scale(1.32) rotate(-9deg); opacity: 0; } to { transform: scale(1) rotate(-5deg); opacity: 1; } }
+.shipping { display: grid; min-height: 70vh; place-content: center; justify-items: center; text-align: center; }
+.shipment { position: relative; overflow: hidden; width: min(420px, 90vw); }
+.shipment img { width: 100%; }
+.sheet { position: absolute; z-index: 1; width: 32%; height: 34%; left: 32%; top: 0; background: #fff9e8; border: 3px solid #382d27; border-radius: 6px; transform: rotate(-12deg); animation: pack .65s ease-in-out both; }
+.sheet::after { content: ''; display: block; background: #d6b389; width: 65%; height: 3px; margin: 14% auto; box-shadow: 0 10px #d6b389; }
+@keyframes pack { 0% { transform: translateY(-90%) rotate(-12deg); opacity: 0; } 28% { opacity: 1; } 70% { opacity: 1; } 100% { transform: translateY(104%) scale(.58) rotate(7deg); opacity: 0; } }
+.reader { width: min(970px, 100%); margin: clamp(18px, 8vh, 90px) auto 0; }
+.question { text-align: center; font-size: clamp(31px, 5vw, 47px); font-weight: 850; color: var(--green); margin-bottom: 16px; word-spacing: .28em; }
+.letter { white-space: pre-wrap; overflow-wrap: anywhere; font-size: clamp(31px, 5vw, 49px); background: #fffcf4; border: 2px solid #927058; border-radius: 17px; box-shadow: 0 5px 0 var(--shadow); padding: clamp(20px, 4.4vw, 54px); }
+.reader .actions { justify-content: center; margin-top: 24px; }
+.compare-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(228px, .72fr);
+  gap: 20px; align-items: start;
+}
+.compare-grid .letter { margin-top: 12px; padding: clamp(16px, 2.3vw, 32px); font-size: clamp(29px, 2.45vw, 36px); }
+.compare-grid .example-letter { background: #f3f5e7; border-color: #77907c; }
+.completion { margin-top: 16px; }
+dialog { width: min(calc(100% - 24px), 615px); background: var(--paper); color: var(--ink); border: 2px solid #77523d; border-radius: 20px; padding: clamp(16px, 4vw, 32px); }
+dialog p { margin-top: 10px; }
+dialog::backdrop { background: #382d27a8; }
+@media (max-width: 1080px) {
+  .compare-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .compare-grid .aside { grid-column: 1 / -1; width: min(100%, 420px); }
+}
+@media (max-width: 850px) {
+  .work-grid { grid-template-columns: 1fr; }
+  .work-grid .aside { grid-row: 1; }
+  .work-grid .ticket { flex-direction: row; align-items: center; }
+  .work-grid .ticket img { width: 30%; height: 115px; }
+  .work-grid .ticket-info { border-top: 0; }
+}
+@media (max-width: 680px) {
+  .shell { width: min(calc(100% - 26px), 1260px); padding-top: 13px; }
+  .orders { grid-template-columns: 1fr; }
+  .compare-grid { grid-template-columns: 1fr; }
+  .orders .ticket > img { height: 114px; }
+  .model { grid-template-columns: 1fr; }
+  .model img { height: 112px; }
+  .hero::before { background: linear-gradient(90deg,#f7dfaeff 4%,#f7dfaef2 54%,#f7dfae80 100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet, .stamp.checked { animation: none; }
+  .sheet { display: none; }
+}
+</style>
+</head>
+<body>
+<main class="shell">
+  <header class="toolbar" id="toolbar">
+    <p class="steps" aria-label="행사 고르기, 초대장 쓰기, 친구에게 건네기"><span>행사 고르기</span> → <span>초대장 쓰기</span> → <span>친구에게 건네기</span></p>
+    <button type="button" class="secondary" id="sound" aria-pressed="false" aria-label="효과음">소리 끔</button>
+  </header>
+
+  <section id="picker" aria-labelledby="title">
+    <div class="hero">
+      <img data-art="bench" alt="">
+      <div class="hero-copy">
+        <h1 id="title" tabindex="-1">초대장 출고 검사</h1>
+        <p>초대장 공장의 작가가 되어 친구를 초대해 보세요.</p>
+      </div>
+    </div>
+    <div class="orders-heading"><h2>주문 카드 고르기</h2><span class="badge factory-badge" hidden>공장장</span></div>
+    <div id="orders" class="orders"></div>
+    <article class="model" id="model">
+      <img data-art="music" alt="">
+      <div>
+        <h3>초대장 예시</h3>
+        <p lang="en">Come to our music show! It's on Monday at 2 p.m. See you in the music room.</p>
+        <button id="show-picker-frames" class="secondary tools" type="button" aria-controls="picker-frames" aria-expanded="false">문장 틀 보기</button>
+        <div id="picker-frames" class="frames" lang="en" hidden>Come to our ___!<br>It's on ___ at ___.<br>See you in the ___.</div>
+      </div>
+    </article>
+  </section>
+
+  <section id="work" aria-labelledby="work-title" hidden>
+    <h2 id="work-title" class="heading" tabindex="-1">작업대에서 초대장 쓰기</h2>
+    <div class="work-grid">
+      <div class="surface">
+        <label for="draft" class="label">초대장을 영어로 2~3문장 써 보세요.</label>
+        <div class="draft-field">
+          <textarea id="draft" lang="en" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" rows="5"></textarea>
+          <div class="draft-overlay" id="draft-overlay" aria-hidden="true" hidden>
+            <div class="draft-mirror" id="draft-mirror" lang="en"></div>
+          </div>
+        </div>
+        <section class="review" id="review" aria-labelledby="review-title" hidden>
+          <h3 id="review-title">검사 결과 보기</h3>
+          <p class="recheck" id="recheck" hidden>다시 '형식 확인'을 눌러 보세요</p>
+          <div class="feedback" id="feedback"></div>
+        </section>
+        <p class="visually-hidden" id="review-status" role="status"></p>
+        <div class="tools">
+          <button type="button" id="inspect">형식 확인</button>
+          <button type="button" id="show-frames" class="secondary" aria-controls="frames" aria-expanded="false">문장 틀 보기</button>
+        </div>
+        <div id="frames" class="frames" lang="en" hidden>Come to our ___!<br>It's on ___ at ___.<br>See you in the ___.</div>
+        <div class="actions"><button type="button" id="hand-off">친구에게 건네기</button></div>
+      </div>
+      <aside class="aside">
+        <h3>내 주문 카드</h3>
+        <div id="work-card"></div>
+        <button type="button" class="secondary new">새 초대장</button>
+      </aside>
+    </div>
+  </section>
+
+  <section id="shipping" class="shipping" aria-labelledby="shipping-title" hidden>
+    <div class="shipment" aria-hidden="true"><img data-art="parcel" alt=""><span class="sheet"></span></div>
+    <h2 id="shipping-title" tabindex="-1">초대장 출고 중</h2>
+  </section>
+
+  <section id="reader" class="reader" aria-labelledby="reader-title" hidden>
+    <h2 id="reader-title" class="question" lang="en" tabindex="-1">Day? Time? Place?</h2>
+    <p class="letter" id="reader-letter" lang="en"></p>
+    <div class="actions"><button id="compare-button" type="button">안내 카드와 비교</button></div>
+  </section>
+
+  <section id="compare" aria-labelledby="compare-title" hidden>
+    <h2 id="compare-title" class="heading" tabindex="-1">안내 카드와 비교</h2>
+    <div class="compare-grid">
+      <div><h3>내 초안</h3><p id="compare-letter" class="letter" lang="en"></p></div>
+      <div><h3>잘 쓴 초대장 예시</h3><p id="compare-example" class="letter example-letter" lang="en"></p></div>
+      <div class="aside"><h3>안내 카드</h3><div id="compare-card"></div></div>
+    </div>
+    <div class="completion" id="completion" role="status" aria-live="polite"></div>
+    <div class="actions">
+      <button type="button" id="delivered">요일·시간·장소를 모두 찾았어요</button>
+      <button type="button" id="revise" class="secondary">초안 고치기</button>
+      <button type="button" class="secondary new">새 초대장</button>
+    </div>
+  </section>
+</main>
+
+<dialog id="new-dialog" aria-labelledby="dialog-title" aria-describedby="dialog-description">
+  <h2 id="dialog-title">새 초대장을 쓸까요?</h2>
+  <p id="dialog-description">새로 시작하면 지금 쓴 초안이 지워져요.</p>
+  <div class="actions">
+    <button id="cancel-new" type="button" class="secondary" autofocus>계속 쓰기</button>
+    <button id="confirm-new" type="button" class="danger">초안 지우고 시작</button>
+  </div>
+</dialog>
+
+<script>
+'use strict';
+
+const assets = {
+  book: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzNjAgMTUyIj48ZyBzdHJva2U9IiMzODJkMjciIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBmaWxsPSIjZjRiYzgyIiBzdHJva2U9Im5vbmUiIGQ9Ik0wIDBoMzYwdjE1MkgweiIvPjxjaXJjbGUgY3g9IjE4MCIgY3k9Ijc5IiByPSI2NCIgZmlsbD0iI2ZmZjRkYiIgb3BhY2l0eT0iLjY1IiBzdHJva2U9Im5vbmUiLz48cGF0aCBmaWxsPSIjZTlhMzZmIiBzdHJva2U9Im5vbmUiIGQ9Ik0wIDEyMnE3NSAxMCAxNTAgMHQyMTAgMHYzMEgweiIvPjxwYXRoIGZpbGw9Im5vbmUiIGQ9Ik02MSAxMjNoMjQwTTc0IDczdjE0bS03LTdoMTRtMTk4LTI4djE2bS04LThoMTYiLz48Y2lyY2xlIGN4PSI5NiIgY3k9IjUwIiByPSIzIiBmaWxsPSIjMzgyZDI3IiBzdHJva2U9Im5vbmUiLz48Y2lyY2xlIGN4PSIyNjgiIGN5PSI5OSIgcj0iMyIgZmlsbD0iIzM4MmQyNyIgc3Ryb2tlPSJub25lIi8+PHBhdGggZmlsbD0iI2U1N2Y1ZCIgZD0iTTExMyA5NWgxMjd2MjRIMTEzYTEyIDEyIDAgMCAxIDAtMjRaIi8+PHBhdGggZmlsbD0iI2ZmZjRkYiIgZD0iTTEyNiA5NmgxMTF2MTNIMTI2YTcgNyAwIDAgMSAwLTEzWiIvPjxwYXRoIGZpbGw9IiM1Yzk3ODYiIGQ9Im0xMjEgNzYgMTA2LTE3IDQgMjMtMTA2IDE3YTExIDExIDAgMCAxLTQtMjNaIi8+PHBhdGggZmlsbD0iI2ZmZjRkYiIgZD0ibTEzNSA3NSA5MC0xNSAyIDExLTkwIDE1YTYgNiAwIDEgMS0yLTExWiIvPjxwYXRoIGZpbGw9IiNlY2NjNmIiIGQ9Ik0xNTUgNDZxMTMtMTAgMjUgMSAxMi0xMSAyNi0xdjE2cS0xNC04LTI2IDAtMTItOC0yNSAwWiIvPjxwYXRoIGQ9Ik0xODAgNDh2MTIiIGZpbGw9Im5vbmUiLz48cGF0aCBkPSJNMTE3IDYwYTI1IDI1IDAgMCAxIDI0LTI2bS04LTUgOCA1LTcgOG04NSAyYTI1IDI1IDAgMCAxIDI0IDE5bTMtOS0zIDktOS00IiBmaWxsPSJub25lIi8+PC9nPjwvc3ZnPg==', art: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzNjAgMTUyIj48ZyBzdHJva2U9IiMzODJkMjciIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBmaWxsPSIjZjBhZDk1IiBzdHJva2U9Im5vbmUiIGQ9Ik0wIDBoMzYwdjE1MkgweiIvPjxjaXJjbGUgY3g9IjE4MCIgY3k9Ijc5IiByPSI2NCIgZmlsbD0iI2ZmZjRkYiIgb3BhY2l0eT0iLjY1IiBzdHJva2U9Im5vbmUiLz48cGF0aCBmaWxsPSIjZTU5ODdmIiBzdHJva2U9Im5vbmUiIGQ9Ik0wIDEyMnE3NSAxMCAxNTAgMHQyMTAgMHYzMEgweiIvPjxwYXRoIGZpbGw9Im5vbmUiIGQ9Ik02MSAxMjNoMjQwTTc0IDczdjE0bS03LTdoMTRtMTk4LTI4djE2bS04LThoMTYiLz48Y2lyY2xlIGN4PSI5NiIgY3k9IjUwIiByPSIzIiBmaWxsPSIjMzgyZDI3IiBzdHJva2U9Im5vbmUiLz48Y2lyY2xlIGN4PSIyNjgiIGN5PSI5OSIgcj0iMyIgZmlsbD0iIzM4MmQyNyIgc3Ryb2tlPSJub25lIi8+PHBhdGggZmlsbD0iI2M1ODA1MiIgZD0ibTE3NCA3NC0yNSA0NmgtMTFsMjEtNDZ6bTE2IDAgMjUgNDZoMTFsLTIxLTQ2em0tMTItNTRoMTB2MTloLTEweiIvPjxyZWN0IHg9IjEyNyIgeT0iMzciIHdpZHRoPSIxMTIiIGhlaWdodD0iNjUiIHJ4PSI1IiBmaWxsPSIjZmZmMWQ3Ii8+PGNpcmNsZSBjeD0iMjA4IiBjeT0iNTQiIHI9IjgiIGZpbGw9IiNmMGJjNTUiIHN0cm9rZT0ibm9uZSIvPjxwYXRoIGZpbGw9IiM2Mzk0ODMiIHN0cm9rZS13aWR0aD0iMyIgZD0ibTEzNyA4OCAyNS0yOSAyMyAyNCAxNC0xNSAzMCAyMHY1aC05MloiLz48cGF0aCBmaWxsPSIjZTJhYTcwIiBkPSJNMTE3IDk0cS0xNi04LTI1IDV0OSAyMHExOCA3IDI2LTV0LTEwLTIwWiIvPjxjaXJjbGUgY3g9IjEwNSIgY3k9Ijk5IiByPSIzIiBmaWxsPSIjYTY1MDQ0IiBzdHJva2U9Im5vbmUiLz48Y2lyY2xlIGN4PSI5OCIgY3k9IjEwNiIgcj0iMyIgZmlsbD0iIzUzN2U3MCIgc3Ryb2tlPSJub25lIi8+PGNpcmNsZSBjeD0iMTA2IiBjeT0iMTEyIiByPSIzIiBmaWxsPSIjZmZmMWQ3IiBzdHJva2U9Im5vbmUiLz48cGF0aCBkPSJtMjQxIDExNyAyMS0yNyIgZmlsbD0ibm9uZSIvPjxwYXRoIGZpbGw9IiM1YTkyODQiIGQ9Im0yNTkgODggOS0xMHEzIDEyLTQgMTRaIi8+PC9nPjwvc3ZnPg==', game: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzNjAgMTUyIj48ZyBzdHJva2U9IiMzODJkMjciIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBmaWxsPSIjYzVkN2E0IiBzdHJva2U9Im5vbmUiIGQ9Ik0wIDBoMzYwdjE1MkgweiIvPjxjaXJjbGUgY3g9IjE4MCIgY3k9Ijc5IiByPSI2NCIgZmlsbD0iI2ZmZjRkYiIgb3BhY2l0eT0iLjY1IiBzdHJva2U9Im5vbmUiLz48cGF0aCBmaWxsPSIjYjJjODkxIiBzdHJva2U9Im5vbmUiIGQ9Ik0wIDEyMnE3NSAxMCAxNTAgMHQyMTAgMHYzMEgweiIvPjxwYXRoIGZpbGw9Im5vbmUiIGQ9Ik02MSAxMjNoMjQwTTc0IDczdjE0bS03LTdoMTRtMTk4LTI4djE2bS04LThoMTYiLz48Y2lyY2xlIGN4PSI5NiIgY3k9IjUwIiByPSIzIiBmaWxsPSIjMzgyZDI3IiBzdHJva2U9Im5vbmUiLz48Y2lyY2xlIGN4PSIyNjgiIGN5PSI5OSIgcj0iMyIgZmlsbD0iIzM4MmQyNyIgc3Ryb2tlPSJub25lIi8+PHBhdGggZmlsbD0iI2U2YWY2MyIgZD0ibTExNyA5MyA2OC0yMCA2MCAyNy02OSAyMloiLz48cGF0aCBkPSJtMTI3IDk5IDY2LTE5bS01MCAyNSA2OC0yMG0tNTMgMjYgNjctMjBtLTc2LTggNTggMjdtLTQwLTMzIDYwIDI3IiBzdHJva2U9IiM4ZjU2M2UiIHN0cm9rZS13aWR0aD0iMiIgZmlsbD0ibm9uZSIvPjxwYXRoIGZpbGw9IiNmMWIzNWYiIGQ9Im0xMzcgNDcgMjktMTAgMjQgMTR2MjhsLTI4IDEwLTI1LTE2WiIvPjxwYXRoIGZpbGw9IiNmZmYwYzgiIGQ9Im0xMzcgNDcgMjUgMTUgMjgtMTEtMjQtMTRaIi8+PHBhdGggZD0iTTE2MiA2MnYyNyIgZmlsbD0ibm9uZSIvPjxwYXRoIGZpbGw9IiNlNTg1NjgiIGQ9Im0yMDYgNjMgMjctOCAyMCAxM3YyNWwtMjYgOC0yMS0xM1oiLz48cGF0aCBmaWxsPSIjZmZjYWIwIiBkPSJtMjA2IDYzIDIxIDEzIDI2LTgtMjAtMTNaIi8+PHBhdGggZD0iTTIyNyA3NnYyNSIgZmlsbD0ibm9uZSIvPjxwYXRoIGQ9Ik0xNTIgNDdoMW05IDZoMW04LTloMW00IDIzaDFtLTYgMTBoMW01MC0xM2gxbTEwIDRoMW0zIDE1aDFtNSA2aDEiIHN0cm9rZS13aWR0aD0iNSIvPjwvZz48L3N2Zz4=', music: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzNjAgMTUyIj48ZyBzdHJva2U9IiMzODJkMjciIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBmaWxsPSIjZWRkMDliIiBzdHJva2U9Im5vbmUiIGQ9Ik0wIDBoMzYwdjE1MkgweiIvPjxjaXJjbGUgY3g9IjE4MCIgY3k9Ijc5IiByPSI2NCIgZmlsbD0iI2ZmZjRkYiIgb3BhY2l0eT0iLjY1IiBzdHJva2U9Im5vbmUiLz48cGF0aCBmaWxsPSIjZTJiNTdjIiBzdHJva2U9Im5vbmUiIGQ9Ik0wIDEyMnE3NSAxMCAxNTAgMHQyMTAgMHYzMEgweiIvPjxwYXRoIGZpbGw9Im5vbmUiIGQ9Ik02MSAxMjNoMjQwTTc0IDczdjE0bS03LTdoMTRtMTk4LTI4djE2bS04LThoMTYiLz48Y2lyY2xlIGN4PSI5NiIgY3k9IjUwIiByPSIzIiBmaWxsPSIjMzgyZDI3IiBzdHJva2U9Im5vbmUiLz48Y2lyY2xlIGN4PSIyNjgiIGN5PSI5OSIgcj0iMyIgZmlsbD0iIzM4MmQyNyIgc3Ryb2tlPSJub25lIi8+PHBhdGggZmlsbD0iI2M0N2E1OSIgZD0iTTEwOCAzNGgxNDN2ODVIMTA4eiIvPjxwYXRoIGZpbGw9IiNmZmU0YWQiIGQ9Ik0xMjggNDJoMTAzdjc2SDEyOHoiLz48cGF0aCBmaWxsPSIjZDg3OTY0IiBkPSJNMTA4IDMzaDE0NHYxMHEtMTggMTctMzYgMS0xOCAxNy0zNiAwLTE4IDE3LTM2IDAtMTggMTYtMzYtMXoiLz48cGF0aCBmaWxsPSIjZDg3OTY0IiBkPSJNMTA4IDQyaDI0cTIgMzUtMTggNzVoLTZ6bTE0MyAwaC0yNHEtMiAzNSAxOCA3NWg2eiIvPjxwYXRoIGZpbGw9IiM2Mzk0ODMiIGQ9Ik0xNTUgODFoNTF2OWgtNTF6bTggOWgzNXYyNWgtMzV6Ii8+PHBhdGggZD0iTTE3MyAxMDlWNjJsMjItNXYzOSIgZmlsbD0ibm9uZSIvPjxwYXRoIGZpbGw9IiMzODJkMjciIGQ9Ik0xNzMgMTA2YzAgNS0xMyA5LTEzIDNzMTMtOCAxMy0zWm0yMi0xMmMwIDUtMTMgOS0xMyAzczEzLTggMTMtM1oiLz48L2c+PC9zdmc+',
+  bench: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NjAgMjgwIj48ZyBzdHJva2U9IiMzODJkMjciIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBmaWxsPSIjZjFkNmE4IiBzdHJva2U9Im5vbmUiIGQ9Ik0wIDBoOTYwdjI4MEgweiIvPjxwYXRoIGZpbGw9IiNlOGJlODYiIHN0cm9rZT0ibm9uZSIgZD0iTTAgMTU1aDk2MHYxMjVIMHoiLz48cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiNiYjhhNjIiIHN0cm9rZS13aWR0aD0iMiIgZD0iTTAgMTU1aDk2ME0wIDIwOGg5NjBNMCAyNTFoOTYwTTExNSAxODFoMTUwbS0xMDAgNDdoMTgxbTMxNiA1aDIzM20tOTktNTJoOTYiLz48cGF0aCBmaWxsPSIjODhhODkwIiBkPSJNNzA3IDU3aDE3MnYxMTdINzA3eiIvPjxwYXRoIGZpbGw9IiNmZmYwZDMiIGQ9Ik03MTYgNDloMTYydjExN0g3MTZ6Ii8+PHBhdGggZmlsbD0iI2U2OWE3OSIgZD0iTTczMiA0MWgxNDd2MTE3SDczMnoiLz48cGF0aCBmaWxsPSJub25lIiBkPSJtNzMyIDQxIDczIDU2IDc0LTU2bS0xNDcgMTE3IDQ4LTc2bTk5IDc2LTQ5LTc2Ii8+PHJlY3QgeD0iODE2IiB5PSIxMzUiIHdpZHRoPSI5NCIgaGVpZ2h0PSI3MCIgcng9IjkiIGZpbGw9IiNlNmI0NjkiIHRyYW5zZm9ybT0icm90YXRlKC0xMSA4NjMgMTcwKSIvPjxwYXRoIGZpbGw9IiM3N2EwOGEiIGQ9Im02ODEgMTkyIDExOC02NCA3IDEzLTExOSA2NC0yMCA0eiIvPjxwYXRoIGZpbGw9IiNmZmYwZDMiIGQ9Im02ODEgMTkyIDYgMTMtMjAgNHoiLz48Y2lyY2xlIGN4PSI5MTAiIGN5PSI5NiIgcj0iMjUiIGZpbGw9IiNjNzdlNTgiLz48Y2lyY2xlIGN4PSI5MTAiIGN5PSI5NiIgcj0iMTQiIGZpbGw9IiNmMWQ2YTgiLz48cGF0aCBkPSJNNjYwIDc5djIwbS0xMC0xMGgyMG0yNDUgMTM5djE5bS05LTEwaDE4IiBmaWxsPSJub25lIi8+PC9nPjwvc3ZnPg==', parcel: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzNjAgMjEwIj48ZyBzdHJva2U9IiMzODJkMjciIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48ZWxsaXBzZSBjeD0iMTgwIiBjeT0iMTg2IiByeD0iMTM5IiByeT0iMTYiIGZpbGw9IiNkYmI2ODQiIG9wYWNpdHk9Ii40NSIgc3Ryb2tlPSJub25lIi8+PHBhdGggZmlsbD0iI2U2YWM2YyIgZD0ibTY4IDkxIDk4LTMwIDEyOCAzMi0xMDIgMzZaIi8+PHBhdGggZmlsbD0iI2M3ODY1OCIgZD0iTTY4IDkxdjc1bDEyNCAyOHYtNjVaIi8+PHBhdGggZmlsbD0iI2U5YTM2MSIgZD0iTTE5MiAxMjl2NjVsMTAyLTM2VjkzWiIvPjxwYXRoIGZpbGw9IiNmN2Q0OWEiIGQ9Im0xMTggNzUgMTI2IDM1djI3bC0yNCA4di0yN0w5NiA4MVoiLz48cGF0aCBmaWxsPSIjODZhOTk2IiBkPSJtMTIzIDQzIDEwMi0xNiAxMSA2MS0xMDIgMTZaIi8+PHBhdGggZmlsbD0iI2ZmZjFkNSIgZD0ibTExNiA1NiAxMDItMTYgMTEgNjEtMTAyIDE2WiIvPjxwYXRoIGQ9Im0xMTYgNTYgNTggMzUgNDQtNTFtLTkxIDc3IDI5LTM4bTczIDIyLTM4LTI5IiBmaWxsPSJub25lIi8+PHBhdGggZD0iTTc3IDM3djIzTTY1IDQ4aDI0bTE4NC0xMnYxOG0tOS05aDE4bTIwIDE0IDE1LTEwbS0xMCAyNiAyMS00IiBmaWxsPSJub25lIi8+PC9nPjwvc3ZnPg==', check: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMTAgMTAwIj48ZyBzdHJva2U9IiMzODJkMjciIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cmVjdCB4PSI1IiB5PSI1IiB3aWR0aD0iMjAwIiBoZWlnaHQ9IjkwIiByeD0iMTYiIGZpbGw9IiNmMWQ1YzEiIHN0cm9rZT0iIzk5NDMyZiIgc3Ryb2tlLXdpZHRoPSI1Ii8+PHJlY3QgeD0iMTIiIHk9IjEyIiB3aWR0aD0iMTg2IiBoZWlnaHQ9Ijc2IiByeD0iMTEiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzk5NDMyZiIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtZGFzaGFycmF5PSIzIDQiLz48cGF0aCBkPSJtOTIgMzMgOCA4IDE4LTE4IiBzdHJva2U9IiM5OTQzMmYiIHN0cm9rZS13aWR0aD0iNiIgZmlsbD0ibm9uZSIvPjwvZz48L3N2Zz4=', delivery: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMTAgMTAwIj48ZyBzdHJva2U9IiMzODJkMjciIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBmaWxsPSIjZGNlOGM3IiBzdHJva2U9IiMzNTY0NTIiIHN0cm9rZS13aWR0aD0iNSIgZD0iTTkgN2gxOTJ2MThhMTAgMTAgMCAwIDAgMCAyMHYxMGExMCAxMCAwIDAgMCAwIDIwdjE4SDlWNzVhMTAgMTAgMCAwIDAgMC0yMFY0NWExMCAxMCAwIDAgMCAwLTIwWiIvPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzM1NjQ1MiIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtZGFzaGFycmF5PSI0IDQiIGQ9Ik0yMyAxNmgxNjR2NjhIMjN6Ii8+PHBhdGggZD0ibTEwNSAyMCA0IDggOSAxLTYgNiAxIDktOC00LTggNCAyLTktNy02IDktMXoiIGZpbGw9IiNkOGFlNTMiIHN0cm9rZT0iIzM1NjQ1MiIgc3Ryb2tlLXdpZHRoPSIyIi8+PC9nPjwvc3ZnPg=='
+};
+const events = [
+  { id: 'book', name: 'Book Swap', when: 'Friday at 3 p.m.', where: 'library' },
+  { id: 'art', name: 'Art Show', when: 'Tuesday at 2 p.m.', where: 'art room' },
+  { id: 'game', name: 'Game Day', when: 'Wednesday at 1 p.m.', where: 'gym' }
+];
+const $ = id => document.getElementById(id);
+const screens = ['picker', 'work', 'shipping', 'reader', 'compare'];
+const draft = $('draft');
+const draftOverlay = $('draft-overlay');
+const draftMirror = $('draft-mirror');
+const feedback = $('feedback');
+const review = $('review');
+const delivered = new Set();
+let currentEvent;
+let shippedDraft = '';
+let draftHints = [];
+let audio;
+let soundOn = false;
+
+function show(screen, focusId) {
+  for (const id of screens) $(id).hidden = id !== screen;
+  $('toolbar').hidden = !['picker', 'work'].includes(screen);
+  window.scrollTo(0, 0);
+  $(focusId).focus({ preventScroll: true });
+}
+
+function artImage(key) {
+  const image = new Image();
+  image.alt = '';
+  image.src = assets[key];
+  return image;
+}
+
+function stamp(key, label) {
+  const seal = document.createElement('span');
+  seal.className = key === 'check' ? 'stamp checked' : 'stamp delivered';
+  seal.append(artImage(key), document.createTextNode(label));
+  return seal;
+}
+
+function ticket(event, selectable = false) {
+  const card = document.createElement('article');
+  card.className = 'ticket';
+  const info = document.createElement('div');
+  info.className = 'ticket-info';
+  info.lang = 'en';
+  const name = document.createElement('strong');
+  name.textContent = event.name;
+  const details = document.createElement('p');
+  details.append(event.when, document.createElement('br'), event.where);
+  info.append(name, details);
+  card.append(artImage(event.id), info);
+  if (selectable) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = '이 행사 고르기';
+    button.setAttribute('aria-label', event.name + ' 고르기');
+    button.addEventListener('click', () => {
+      currentEvent = event;
+      $('work-card').replaceChildren(ticket(event));
+      show('work', 'work-title');
+    });
+    card.append(button);
+  }
+  if (delivered.has(event.id)) card.append(stamp('delivery', '배달 완료'));
+  return card;
+}
+
+function renderOrders() {
+  $('orders').replaceChildren(...events.map(event => ticket(event, true)));
+  document.querySelector('.factory-badge').hidden = delivered.size !== events.length;
+}
+
+document.querySelectorAll('[data-art]').forEach(image => { image.src = assets[image.dataset.art]; });
+renderOrders();
+
+function setFrames(button, panel, open) {
+  panel.hidden = !open;
+  button.setAttribute('aria-expanded', String(open));
+  button.textContent = open ? '문장 틀 닫기' : '문장 틀 보기';
+}
+
+const frameControls = [['show-frames', 'frames'], ['show-picker-frames', 'picker-frames']];
+for (const [button, panel] of frameControls) {
+  $(button).addEventListener('click', () => setFrames($(button), $(panel), $(panel).hidden));
+}
+
+const firstWord = /[A-Za-z]+(?:['’][A-Za-z]+)*/;
+const sentenceMark = /[.!?](?=\s)/g;
+const timeAbbreviation = /(?:^|[^\p{L}\p{M}])[ap]\.m\.$/iu;
+const titleAbbreviation = /\b(?:mr|mrs|ms|mx|dr|prof|sr|jr|st)\.$/i;
+const timeSentenceStart = /^(?:(?:see\s+you|come\s+(?:to|and|with|join)|please\s+[a-z]+|join\s+us|bring\s+(?:a|an|your|some|the)|ask\s+(?:your|an?|the|Mr\.|Ms\.|Dr\.)|meet\s+(?:me|us)|hope\s+to|let['’]s|it['’]s|we['’](?:ll|re)|you['’](?:ll|re))\b|(?:it|we|you|i|they)\s+(?:am|is|are|will|can|have|hope|should|must|would|need)\b)/i;
+const weekday = /(?<![\p{L}\p{M}\p{N}_])(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)(?![\p{L}\p{M}\p{N}_])/giu;
+const blankMarker = /(?<![\p{L}\p{M}\p{N}_])_+(?![\p{L}\p{M}\p{N}_])/u;
+const unfinishedFrame = /(?:^|[.!?]\s+|\n)\s*(?:come\s+to\s+our|it['’]s\s+on\s+at|see\s+you\s+in\s+the)\s*(?=[.!?]|$)/i;
+
+function inspectText(text) {
+  const findings = [];
+  if (!text.trim()) return [{ kind: 'empty' }];
+
+  function checkInitial(match, kind, offset = 0) {
+    if (match && /^[a-z]/.test(match[0])) {
+      findings.push({ kind, word: match[0], index: offset + match.index });
+    }
+  }
+
+  checkInitial(text.match(firstWord), 'first');
+  for (const boundary of text.matchAll(sentenceMark)) {
+    const end = boundary.index + 1;
+    const before = text.slice(0, end);
+    const after = text.slice(end);
+    if (titleAbbreviation.test(before)) continue;
+    const word = after.match(firstWord);
+    if (!word || /[.!?]/.test(after.slice(0, word.index))) continue;
+    // A clock abbreviation can also end a sentence. Only flag a lowercase
+    // start after it when the following words clearly start a new clause.
+    if (timeAbbreviation.test(before) && !timeSentenceStart.test(after.slice(word.index))) continue;
+    checkInitial(word, 'next', end);
+  }
+
+  const written = text.trimEnd();
+  if (!/[.!?]$/.test(written)) findings.push({ kind: 'ending', index: written.length });
+  for (const match of text.matchAll(weekday)) checkInitial(match, 'weekday');
+  return findings;
+}
+
+const messages = {
+  empty: '초대장을 먼저 써 보세요.',
+  frame: '문장 틀에 남은 빈칸을 채우고 다시 확인해 보세요.',
+  first: '첫 문장의 첫 글자를 대문자로 써 보세요.',
+  next: '새 문장의 첫 글자를 대문자로 써 보세요.',
+  ending: '글 끝에 마침표(.), 물음표(?), 느낌표(!) 중 하나를 써 보세요.',
+  weekday: '요일 이름의 첫 글자를 대문자로 써 보세요.'
+};
+
+function clearDraftHints() {
+  draftHints = [];
+  draftOverlay.hidden = true;
+  draftMirror.replaceChildren();
+}
+
+function syncDraftScroll() {
+  draftMirror.style.transform = 'translate(' + -draft.scrollLeft + 'px,' + -draft.scrollTop + 'px)';
+}
+
+function drawDraftHints() {
+  if (!draftHints.length || !draft.clientWidth) return;
+  draftOverlay.style.width = draft.clientWidth + 'px';
+  draftOverlay.style.height = draft.clientHeight + 'px';
+  draftOverlay.hidden = false;
+  syncDraftScroll();
+  // Measure the actual characters in a copy with the same wrapping as the input.
+  const text = document.createTextNode(draft.value);
+  draftMirror.replaceChildren(text);
+  const origin = draftMirror.getBoundingClientRect();
+  const range = document.createRange();
+  const marks = document.createDocumentFragment();
+  for (const { index, word } of draftHints) {
+    range.setStart(text, index);
+    range.setEnd(text, index + (word ? 1 : 0));
+    const rect = range.getBoundingClientRect();
+    const mark = document.createElement('span');
+    mark.className = word ? 'draft-mark' : 'draft-mark ending';
+    mark.style.left = (rect.left - origin.left + (word ? -3 : 2)) + 'px';
+    mark.style.top = (rect.top - origin.top + (word ? 1 : (rect.height - 22) / 2)) + 'px';
+    mark.style.width = (word ? Math.max(rect.width + 6, 12) : 12) + 'px';
+    mark.style.height = (word ? rect.height - 1 : 22) + 'px';
+    marks.append(mark);
+  }
+  draftMirror.append(marks);
+}
+
+draft.addEventListener('scroll', syncDraftScroll, { passive: true });
+new ResizeObserver(drawDraftHints).observe(draft);
+
+function resetReview() {
+  clearDraftHints();
+  feedback.replaceChildren();
+  $('review-status').textContent = '';
+  $('recheck').hidden = true;
+  review.classList.remove('is-stale');
+  review.hidden = true;
+}
+
+function numberedFindings(findings) {
+  // One circle per location, even when the first word is also a weekday.
+  const positions = new Map();
+  for (const { kind, word, index } of findings) {
+    if (!positions.has(index)) positions.set(index, { index, word, kinds: [] });
+    positions.get(index).kinds.push(kind);
+  }
+  return [...positions.values()].sort((a, b) => a.index - b.index).map((finding, i) => ({
+    ...finding, number: i < 20 ? String.fromCodePoint(0x2460 + i) : '(' + (i + 1) + ')'
+  }));
+}
+
+function jumpButton(className, finding) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = className;
+  button.setAttribute('aria-controls', 'draft');
+  button.addEventListener('click', () => {
+    draft.focus({ preventScroll: true });
+    draft.setSelectionRange(finding.index, finding.index);
+    draft.scrollIntoView({ block: 'nearest' });
+  });
+  return button;
+}
+
+function reviewCopy(text, findings) {
+  const copy = document.createElement('p');
+  copy.className = 'review-copy';
+  copy.lang = 'en';
+  let cursor = 0;
+  for (const finding of findings) {
+    const { index, word, number } = finding;
+    copy.append(text.slice(cursor, index));
+    const anchor = document.createElement('span');
+    anchor.className = word ? 'hint-anchor' : 'hint-anchor ending';
+    const glyph = document.createElement('span');
+    glyph.className = 'hint-glyph';
+    glyph.textContent = word ? text[index] : '';
+    const button = jumpButton('hint-number', finding);
+    button.dataset.number = number;
+    button.lang = 'ko';
+    button.setAttribute('aria-label', number + ' 고칠 위치로 이동');
+    anchor.append(glyph, button);
+    copy.append(anchor);
+    cursor = index + (word ? 1 : 0);
+  }
+  copy.append(text.slice(cursor));
+  return copy;
+}
+
+function reviewList(findings) {
+  const list = document.createElement('ul');
+  for (const finding of findings) {
+    const { word, kinds, number } = finding;
+    const item = document.createElement('li');
+    const button = jumpButton('feedback-jump', finding);
+    const label = document.createElement('span');
+    label.className = 'hint-label';
+    label.textContent = number;
+    const detail = document.createElement('span');
+    if (word) {
+      const marked = document.createElement('mark');
+      marked.lang = 'en';
+      marked.textContent = word;
+      detail.append(marked, ' ');
+    }
+    detail.append(kinds.map(kind => messages[kind]).join(' '));
+    button.append(label, detail);
+    item.append(button);
+    list.append(item);
+  }
+  return list;
+}
+
+function showFindings(text) {
+  const findings = inspectText(text);
+  resetReview();
+  review.hidden = false;
+  if (findings[0]?.kind === 'empty') {
+    const message = document.createElement('p');
+    message.textContent = messages.empty;
+    feedback.append(message);
+    $('review-status').textContent = messages.empty;
+    return;
+  }
+
+  const numbered = numberedFindings(findings);
+  const hasFrameBlank = blankMarker.test(text) || unfinishedFrame.test(text);
+  feedback.append(reviewCopy(text, numbered));
+  const status = [];
+  if (numbered.length) {
+    draftHints = numbered;
+    drawDraftHints();
+    feedback.append(reviewList(numbered));
+    status.push('고칠 위치 ' + numbered.length + '곳을 표시했어요.');
+  }
+  if (hasFrameBlank) {
+    const notice = document.createElement('p');
+    notice.className = 'frame-notice';
+    notice.textContent = messages.frame;
+    feedback.append(notice);
+    status.push(messages.frame);
+  }
+  if (status.length) {
+    $('review-status').textContent = status.join(' ');
+    return;
+  }
+
+  const result = document.createElement('div');
+  result.className = 'check-result';
+  result.append(stamp('check', '검사 완료'));
+  feedback.append(result);
+  $('review-status').textContent = '특별히 확인할 형식 항목이 없어요';
+  play('check');
+}
+
+$('inspect').addEventListener('click', () => showFindings(draft.value));
+draft.addEventListener('input', () => {
+  clearDraftHints();
+  if (!feedback.querySelector('.review-copy') || review.classList.contains('is-stale')) return;
+  review.classList.add('is-stale');
+  $('recheck').hidden = false;
+  feedback.querySelectorAll('button').forEach(button => { button.disabled = true; });
+  $('review-status').textContent = $('recheck').textContent;
+});
+$('hand-off').addEventListener('click', () => {
+  if (!draft.value.trim()) {
+    showFindings(draft.value);
+    draft.focus();
+    return;
+  }
+  shippedDraft = draft.value;
+  show('shipping', 'shipping-title');
+  play('send');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.setTimeout(() => {
+    $('reader-letter').textContent = shippedDraft;
+    show('reader', 'reader-title');
+  }, reduced ? 120 : 780);
+});
+
+$('compare-button').addEventListener('click', () => {
+  $('compare-letter').textContent = shippedDraft;
+  const { name, when, where } = currentEvent;
+  $('compare-example').textContent = [
+    'Come to our ' + name.toLowerCase() + '!',
+    "It's on " + when.replace(/\.$/, '') + '.',
+    'See you in the ' + where + '.'
+  ].join('\n');
+  $('compare-card').replaceChildren(ticket(currentEvent));
+  $('completion').replaceChildren();
+  $('delivered').hidden = false;
+  show('compare', 'compare-title');
+});
+
+$('revise').addEventListener('click', () => {
+  $('work-card').replaceChildren(ticket(currentEvent));
+  show('work', 'work-title');
+  draft.focus();
+});
+
+$('delivered').addEventListener('click', () => {
+  const previousCount = delivered.size;
+  delivered.add(currentEvent.id);
+  $('compare-card').replaceChildren(ticket(currentEvent));
+  renderOrders();
+  $('delivered').hidden = true;
+
+  const result = document.createElement('p');
+  result.textContent = '요일·시간·장소를 모두 찾았어요.';
+  $('completion').replaceChildren(result);
+  if (delivered.size === events.length) {
+    const badge = document.createElement('span');
+    badge.className = 'badge';
+    badge.textContent = '공장장';
+    $('completion').append(badge);
+    if (previousCount < events.length) play('badge');
+  }
+  $('revise').focus();
+});
+
+const dialog = $('new-dialog');
+document.querySelectorAll('.new').forEach(button => {
+  button.addEventListener('click', () => dialog.showModal());
+});
+$('cancel-new').addEventListener('click', () => dialog.close());
+$('confirm-new').addEventListener('click', () => {
+  dialog.close();
+  currentEvent = undefined;
+  draft.value = '';
+  shippedDraft = '';
+  $('reader-letter').textContent = '';
+  $('compare-letter').textContent = '';
+  $('compare-example').textContent = '';
+  resetReview();
+  for (const [button, panel] of frameControls) setFrames($(button), $(panel), false);
+  show('picker', 'title');
+});
+
+const notes = {
+  check: [[392, 0, .11], [523, .075, .15]],
+  send: [[330, 0, .13], [494, .095, .16]],
+  badge: [[392, 0, .13], [494, .11, .14], [587, .22, .16], [784, .35, .2]]
+};
+
+$('sound').addEventListener('click', async () => {
+  soundOn = !soundOn;
+  $('sound').textContent = soundOn ? '소리 켬' : '소리 끔';
+  $('sound').setAttribute('aria-pressed', String(soundOn));
+  if (soundOn) {
+    try {
+      audio ??= new window.AudioContext();
+      if (audio.state !== 'running') await audio.resume();
+    } catch {
+      soundOn = false;
+      $('sound').textContent = '소리 끔';
+      $('sound').setAttribute('aria-pressed', 'false');
+    }
+  }
+});
+
+function play(name) {
+  if (!soundOn || !audio || audio.state !== 'running') return;
+  const now = audio.currentTime;
+  for (const [frequency, offset, length] of notes[name]) {
+    const oscillator = audio.createOscillator();
+    const gain = audio.createGain();
+    const start = now + offset;
+    oscillator.type = 'triangle';
+    oscillator.frequency.value = frequency;
+    gain.gain.setValueAtTime(.001, start);
+    gain.gain.exponentialRampToValueAtTime(.09, start + .018);
+    gain.gain.exponentialRampToValueAtTime(.001, start + length);
+    oscillator.connect(gain).connect(audio.destination);
+    oscillator.start(start);
+    oscillator.stop(start + length);
+  }
+}
+</script>
+</body>
+</html>
